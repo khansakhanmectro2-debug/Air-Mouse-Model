@@ -1,0 +1,73 @@
+#include <Wire.h>
+
+const int MPU_ADDR = 0x68; // MPU-6050 ka I2C address
+int16_t AcX, AcY, AcZ, Tmp, GyX, GyY, GyZ;
+
+// ESP32-C3 ke liye I2C Pins
+// Note: Agar aap ESP32-C3 SuperMini use kar rahe hain, toh SDA ko 5 aur SCL ko 6 kar dein.
+#define I2C_SDA 8  
+#define I2C_SCL 9  
+
+void setup() {
+  Serial.begin(115200);
+  
+  // ESP32-C3 ke Native USB port ko initialize hone ka time dein
+  delay(1000); 
+
+  // I2C communication start karein ESP32-C3 ki specific pins ke sath
+  Wire.begin(I2C_SDA, I2C_SCL);
+  Wire.setClock(400000); // Fast mode (400kHz)
+
+  // MPU-6050 ko wake up karein (ye default sleep mode mein hota hai)
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(0x6B); // PWR_MGMT_1 register
+  Wire.write(0);    // 0 likhne se sensor wake up ho jata hai
+  Wire.endTransmission(true);
+  
+  Serial.println("MPU6050 ESP32-C3 ke sath Initialize ho gaya.");
+  Serial.println("Serial Monitor 115200 baud par set karein.");
+}
+
+void loop() {
+  // MPU6050 se data read karne ki request bhejein (Register 0x3B se start)
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(0x3B); 
+  Wire.endTransmission(false);
+  
+  // 14 bytes ka data request karein
+  Wire.requestFrom(MPU_ADDR, 14, true); 
+  
+  // Data read karein (Accelerometer, Temp, Gyroscope)
+  AcX = Wire.read() << 8 | Wire.read();
+  AcY = Wire.read() << 8 | Wire.read();
+  AcZ = Wire.read() << 8 | Wire.read();
+  Tmp = Wire.read() << 8 | Wire.read();
+  GyX = Wire.read() << 8 | Wire.read();
+  GyY = Wire.read() << 8 | Wire.read();
+  GyZ = Wire.read() << 8 | Wire.read();
+
+  // Raw data ko real-world values mein convert karein
+  float Accel_X = AcX / 16384.0; 
+  float Accel_Y = AcY / 16384.0;
+  float Accel_Z = AcZ / 16384.0;
+  
+  float Temp = (Tmp / 340.0) + 36.53; 
+  
+  float Gyro_X = GyX / 131.0; 
+  float Gyro_Y = GyY / 131.0;
+  float Gyro_Z = GyZ / 131.0;
+
+  // Serial Monitor par print karein
+  Serial.print("Accel (g)   | X: "); Serial.print(Accel_X);
+  Serial.print(" \tY: "); Serial.print(Accel_Y);
+  Serial.print(" \tZ: "); Serial.println(Accel_Z);
+  
+  Serial.print("Gyro (deg/s)| X: "); Serial.print(Gyro_X);
+  Serial.print(" \tY: "); Serial.print(Gyro_Y);
+  Serial.print(" \tZ: "); Serial.println(Gyro_Z);
+  
+  Serial.print("Temp (C): "); Serial.println(Temp);
+  Serial.println("--------------------------------------------------");
+
+  delay(200); // 200ms ka wait
+}
