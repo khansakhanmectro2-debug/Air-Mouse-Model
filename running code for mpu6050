@@ -1,0 +1,344 @@
+#include <Wire.h>
+#include <HijelHID_BLEMouse.h>
+#include <math.h>
+
+// ---------------- BLE MOUSE ----------------
+HijelBLEMouse mouse("Air Mouse Ring", "ESP32");
+
+// ---------------- PIN SETTINGS ----------------
+#define SDA_PIN       4
+#define SCL_PIN       5
+#define LEFT_BUTTON   6
+#define RIGHT_BUTTON  7
+
+// ---------------- MPU6050 SETTINGS ----------------
+#define MPU_ADDR       0x68
+#define REG_PWR_MGMT   0x6B
+#define REG_CONFIG     0x1A
+#define REG_GYRO_CONFIG 0x1B
+#define REG_GYRO_DATA  0x3B
+
+// MPU6050 ±250 degrees/second = 131 LSB per degree/second
+const float GYRO_SCALE = 131.0f;
+
+// ---------------- CURSOR TUNING ----------------
+const float DEAD_ZONE = 1.5f;
+const float FILTER_AMOUNT = 0.20f;
+const float SENSITIVITY = 0.08f;
+
+const int MAX_STEP = 6;
+
+// Change signs later only if a direction is reversed
+const float X_SIGN = 1.0f;
+const float Y_SIGN = -1.0f;
+
+// ---------------- BUTTON SETTINGS ----------------
+const unsigned long DEBOUNCE_MS = 25;
+const unsigned long DOUBLE_CLICK_MS = 350;
+
+// ---------------- SENSOR VARIABLES ----------------
+float gyroBiasX = 0;
+float gyroBiasY = 0;
+
+float filteredX = 0;
+float filteredY = 0;
+
+float moveRemainderX = 0;
+float moveRemainderY = 0;
+
+bool sensorReady = false;
+
+// ---------------- BUTTON VARIABLES ----------------
+struct ButtonState {
+  int pin;
+  bool lastReading;
+  bool stableState;
+  unsigned long lastChange;
+};
+
+ButtonState leftButton = {LEFT_BUTTON, HIGH, HIGH, 0};
+ButtonState rightButton = {RIGHT_BUTTON, HIGH, HIGH, 0};
+
+bool pendingSingleClick = false;
+unsigned long firstClickTime = 0;
+
+// ---------------- MPU REGISTER WRITE ----------------
+bool writeMPU(uint8_t reg, uint8_t value) {
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(reg);
+  Wire.write(value);
+  return Wire.endTransmission() == 0;
+}
+
+// ---------------- READ MPU6050 DATA ----------------
+bool readMPU(int16_t &gx, int16_t &gy) {
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(REG_GYRO_DATA);
+
+  if (Wire.endTransmission(false) != 0) {
+    return false;
+  }
+
+  if (Wire.requestFrom((uint8_t)MPU_ADDR, (size_t)14, (bool)true) != 14) {
+    return false;
+  }
+
+  // First 6 bytes: accelerometer
+  for (int i = 0; i < 6; i++) {
+    Wire.read();
+  }
+
+  // Next 2 bytes: temperature
+  Wire.read();
+  Wire.read();
+
+  // Next 6 bytes: gyro X, Y and Z
+  uint8_t gxHigh = Wire.read();
+  uint8_t gxLow  = Wire.read();
+
+  uint8_t gyHigh = Wire.read();
+  uint8_t gyLow  = Wire.read();
+
+  Wire.read();
+  Wire.read(); // Gyro Z not used
+
+  gx = (int16_t)((gxHigh << 8) | gxLow);
+  gy = (int16_t)((gyHigh << 8) | gyLow);
+
+  return true;
+}
+
+// ---------------- START MPU6050 ----------------
+bool startMPU() {
+  if (!writeMPU(REG_PWR_MGMT, 0x00)) {
+    return false;
+  }
+
+  delay(100);
+
+  // Digital low-pass filter
+  if (!writeMPU(REG_CONFIG, 0x03)) {
+    return false;
+  }
+
+  // Gyroscope range: ±250 degrees/second
+  if (!writeMPU(REG_GYRO_CONFIG, 0x00)) {
+    return false;
+  }
+
+  delay(100);
+
+  int16_t gx, gy;
+  return readMPU(gx, gy);
+}
+
+// ---------------- CALIBRATION ----------------
+void calibrateMPU() {
+  Serial.println("Keep the ring completely still...");
+  delay(1000);
+
+  long sumX = 0;
+  long sumY = 0;
+  int validSamples = 0;
+
+  for (int i = 0; i < 500; i++) {
+    int16_t gx, gy;
+
+    if (readMPU(gx, gy)) {
+      sumX += gx;
+      sumY += gy;
+      validSamples++;
+    }
+
+    delay(3);
+  }
+
+  if (validSamples == 0) {
+    sensorReady = false;
+    Serial.println("Calibration failed!");
+    return;
+  }
+
+  gyroBiasX = (float)sumX / validSamples;
+  gyroBiasY = (float)sumY / validSamples;
+
+  Serial.println("Calibration complete!");
+  Serial.print("Valid samples: ");
+  Serial.println(validSamples);
+}
+
+// ---------------- BUTTON DEBOUNCE ----------------
+// Returns true once when a button is pressed
+bool buttonPressed(ButtonState &button) {
+  bool reading = digitalRead(button.pin);
+
+  if (reading != button.lastReading) {
+    button.lastChange = millis();
+    button.lastReading = reading;
+  }
+
+  if (millis() - button.lastChange >= DEBOUNCE_MS) {
+    if (reading != button.stableState) {
+      button.stableState = reading;
+
+      // INPUT_PULLUP: LOW means pressed
+      if (button.stableState == LOW) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+// ---------------- LEFT BUTTON LOGIC ----------------
+void handleLeftButton() {
+  // First finish a single click if its double-click
+  // waiting period has expired.
+  if (pendingSingleClick &&
+      millis() - firstClickTime > DOUBLE_CLICK_MS) {
+
+    if (mouse.isPaired()) {
+      mouse.click(MouseButton::Left, 25);
+      Serial.println("Left single click");
+    }
+
+    pendingSingleClick = false;
+  }
+
+  // Detect a new left-button press
+  if (buttonPressed(leftButton)) {
+
+    if (pendingSingleClick &&
+        millis() - firstClickTime <= DOUBLE_CLICK_MS) {
+
+      // Second press: double-click
+      pendingSingleClick = false;
+
+      if (mouse.isPaired()) {
+        mouse.click(MouseButton::Left, 25);
+        delay(80);
+        mouse.click(MouseButton::Left, 25);
+        Serial.println("Left double click");
+      }
+
+    } else {
+      // Wait briefly to see whether a second press occurs
+      pendingSingleClick = true;
+      firstClickTime = millis();
+    }
+  }
+}
+
+// ---------------- RIGHT BUTTON LOGIC ----------------
+void handleRightButton() {
+  if (buttonPressed(rightButton)) {
+    if (mouse.isPaired()) {
+      mouse.click(MouseButton::Right, 25);
+      Serial.println("Right click");
+    }
+  }
+}
+
+// ---------------- CURSOR MOVEMENT ----------------
+void updateCursor() {
+  if (!sensorReady) {
+    return;
+  }
+
+  int16_t rawGX, rawGY;
+
+  if (!readMPU(rawGX, rawGY)) {
+    return;
+  }
+
+  // Remove resting sensor bias
+  float gyroX = (rawGX - gyroBiasX) / GYRO_SCALE;
+  float gyroY = (rawGY - gyroBiasY) / GYRO_SCALE;
+
+  // Ignore tiny unwanted sensor movements
+  if (fabsf(gyroX) < DEAD_ZONE) {
+    gyroX = 0;
+  }
+
+  if (fabsf(gyroY) < DEAD_ZONE) {
+    gyroY = 0;
+  }
+
+  // Map sensor axes to cursor directions
+  float targetX = gyroY * X_SIGN;
+  float targetY = gyroX * Y_SIGN;
+
+  // Smooth the movement
+  filteredX += FILTER_AMOUNT * (targetX - filteredX);
+  filteredY += FILTER_AMOUNT * (targetY - filteredY);
+
+  // Remove very small leftover filter values
+  if (fabsf(filteredX) < 0.4f) filteredX = 0;
+  if (fabsf(filteredY) < 0.4f) filteredY = 0;
+
+  // Accumulate small fractional cursor movements
+  moveRemainderX += filteredX * SENSITIVITY;
+  moveRemainderY += filteredY * SENSITIVITY;
+
+  // Prevent large movement backlog
+  if (moveRemainderX > 12) moveRemainderX = 12;
+  if (moveRemainderX < -12) moveRemainderX = -12;
+
+  if (moveRemainderY > 12) moveRemainderY = 12;
+  if (moveRemainderY < -12) moveRemainderY = -12;
+
+  int dx = (int)moveRemainderX;
+  int dy = (int)moveRemainderY;
+
+  // Limit each movement step
+  dx = constrain(dx, -MAX_STEP, MAX_STEP);
+  dy = constrain(dy, -MAX_STEP, MAX_STEP);
+
+  moveRemainderX -= dx;
+  moveRemainderY -= dy;
+
+  // Send movement to laptop
+  if (mouse.isPaired() && (dx != 0 || dy != 0)) {
+    mouse.move(dx, dy);
+  }
+}
+
+// ---------------- SETUP ----------------
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(LEFT_BUTTON, INPUT_PULLUP);
+  pinMode(RIGHT_BUTTON, INPUT_PULLUP);
+
+  Wire.begin(SDA_PIN, SCL_PIN);
+  Wire.setClock(100000);
+
+  Serial.println();
+  Serial.println("Air Mouse Ring Starting...");
+
+  sensorReady = startMPU();
+
+  if (sensorReady) {
+    calibrateMPU();
+  } else {
+    Serial.println("MPU6050 not responding. Check wiring.");
+  }
+
+  // Start Bluetooth mouse
+  mouse.begin();
+
+  Serial.println("Bluetooth mouse started.");
+  Serial.println("Pair with: Air Mouse Ring");
+  Serial.println("Ready!");
+}
+
+// ---------------- MAIN LOOP ----------------
+void loop() {
+  handleLeftButton();
+  handleRightButton();
+
+  updateCursor();
+
+  delay(5);
+}
