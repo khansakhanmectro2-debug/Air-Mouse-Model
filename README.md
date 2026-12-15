@@ -1,2 +1,4 @@
 # Air-Mouse-Model
-Esp-32_C-3 Air mouse demonstration Semester project 
+This project is a wireless air mouse that controls the computer cursor by hand motion instead of a physical surface. It uses an ESP32-C3 microcontroller and an MPU-6050 sensor, which combines a 3-axis accelerometer and a 3-axis gyroscope in one chip. The MPU-6050 is connected to the ESP32-C3 over the I2C protocol (SDA and SCL lines). It measures the angular velocity and the acceleration as the user tilts or moves the device in the air.
+
+The ESP32-C3 reads this raw sensor data, converts it into real-world values, and maps the gyroscope's X and Y axes to cursor movement on the screen. Using the built-in Bluetooth Low Energy (BLE) of the ESP32-C3, the board connects to a computer or phone as a standard Bluetooth HID mouse, so no extra driver or USB receiver is needed. Mouse clicks can be added through a push button. 
