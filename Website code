@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Air Mouse Ring – Gesture Controlled Wearable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f5ff;--surface:#ffffff;--ink:#1d1538;--muted:#5d5678;--line:#e1daf7;--brand:#5b34c9;--deep:#25135f;--hot:#ff5a36;--ok:#16915a;--warn:#c98a06;--screen:#120c26}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'DM Sans',system-ui,sans-serif;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{font-family:'Bricolage Grotesque','DM Sans',sans-serif;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(1.7rem,4vw,2.4rem);color:var(--deep)}
+h3{font-size:1.2rem;color:var(--deep)}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.lead{max-width:70ch;color:var(--muted)}
+nav{position:sticky;top:0;z-index:20;background:var(--deep);padding-top:env(safe-area-inset-top)}
+nav .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto;white-space:nowrap;padding-top:10px;padding-bottom:10px}
+nav b{font-family:'Bricolage Grotesque';margin-right:auto;color:#fff;font-size:1.1rem;padding-right:16px}
+nav a{text-decoration:none;color:#d9ceff;padding:6px 12px;border-radius:99px;font-size:.9rem}
+nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:11px 18px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none;display:inline-block}
+button.alt{background:transparent;color:var(--brand);border:2px solid var(--brand)}
+.hero{background:linear-gradient(135deg,#1b0e4a 0%,#3a1f8f 60%,#5b34c9 100%);color:#fff;padding:72px 0 80px}
+.hero .wrap{display:grid;gap:32px;grid-template-columns:1.25fr .75fr;align-items:center}
+.hero h1{font-size:clamp(3.4rem,12vw,8rem);font-weight:800;letter-spacing:-.03em;margin:0 0 .15em;color:#fff}
+.hero .sub{font-family:'Bricolage Grotesque';font-size:clamp(1.2rem,3vw,1.7rem);font-weight:700;color:#c9b8ff;margin:0 0 18px}
+.hero p{font-size:1.1rem;color:#e4dcff;max-width:52ch}
+.tag{display:inline-block;background:rgba(255,255,255,.14);color:#e4dcff;padding:5px 14px;border-radius:99px;font-size:.85rem;font-weight:700;margin-bottom:18px}
+.hero button{background:#fff;color:var(--deep)}
+.hero button.alt{background:transparent;color:#fff;border-color:#fff}
+.ring{width:100%;max-width:340px;margin:auto;display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card .n{font-family:'Bricolage Grotesque';font-size:2rem;font-weight:800;color:var(--hot)}
+.card p{margin:.3em 0 0;color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:.95rem}
+th{background:#efeaff;color:var(--deep)}
+tr:last-child td{border-bottom:0}
+tfoot td{font-weight:700;background:#efeaff}
+.dash{display:grid;gap:16px;grid-template-columns:1.2fr .8fr}
+.screen{background:var(--screen);border-radius:14px;padding:14px;color:#e8e2ff}
+canvas{width:100%;height:auto;border-radius:10px;background:#0d0820;display:block;touch-action:none}
+label{font-size:.9rem;display:flex;flex-direction:column;gap:2px;flex:1;min-width:120px}
+input[type=range]{width:100%;accent-color:#9b7bff}
+input[type=text]{padding:10px;border-radius:8px;border:1px solid #3d3070;background:#0d0820;color:#fff;font:inherit;flex:1;min-width:150px}
+.screen button.alt{color:#c9b8ff;border-color:#c9b8ff}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat small{display:block;color:var(--muted)}
+.stat b{font-size:1.2rem;font-family:'Bricolage Grotesque';color:var(--deep)}
+pre{background:#0d0820;color:#b8f5cf;padding:12px;border-radius:10px;overflow:auto;font-size:.8rem;max-height:170px;margin:10px 0 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--warn);margin-right:6px}
+.dot.on{background:var(--ok)}
+iframe{width:100%;height:70vh;border:1px solid var(--line);border-radius:14px;background:#fff}
+svg text{font-family:'DM Sans',sans-serif}
+.team{text-align:center}
+.av{width:78px;height:78px;border-radius:50%;background:linear-gradient(135deg,var(--deep),var(--brand));color:#fff;display:grid;place-items:center;font:800 1.8rem 'Bricolage Grotesque';margin:0 auto 12px}
+.team .role{color:var(--brand);font-weight:700}
+.team .btn{margin-top:14px}
+.pf label{margin-bottom:12px;font-weight:500}
+.pf input{padding:11px;border-radius:8px;border:1px solid var(--line);font:inherit;background:#fff;color:var(--ink)}
+.msg{margin-top:12px;padding:12px;border-radius:10px;background:#efeaff;color:var(--deep)}
+.msg.err{background:#ffe8e3;color:#9c2a10}
+footer{background:var(--deep);color:#c9bdf0;padding:32px 0 44px;text-align:center}
+footer a{color:#fff}
+@media(max-width:820px){.hero .wrap,.dash{grid-template-columns:1fr}.ring{max-width:260px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
+.pulse{animation:p 2.4s ease-in-out infinite}@keyframes p{50%{opacity:.4}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Air Mouse Ring</b>
+<a href="#problem">Problem</a><a href="#design">How it works</a><a href="#arch">Architecture</a><a href="#case">Case study</a><a href="#dashboard">Dashboard</a><a href="#artifact">Artifact</a><a href="#bom">BOM</a><a href="#pay">Payment</a><a href="#team">Team</a></div></nav>
+
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <span class="tag">ICT-Enabled Mechatronic Systems · Smart Sustainable Cities &amp; Healthy Living</span>
+   <h1>Air Mouse Ring</h1>
+   <p class="sub">Motion Ring · Gesture Controlled Ring</p>
+   <p>A wearable air mouse. Tilt your finger to move the cursor, tap the touch sensor to click. No surface, no touching the screen, and no extra cables.</p>
+   <div class="row"><button onclick="location='#dashboard'">Try the live demo</button><button class="alt" onclick="location='#design'">See how it works</button></div>
+  </div>
+  <svg class="ring" viewBox="0 0 300 300" role="img" aria-label="Illustration of the Air Mouse Ring">
+   <circle cx="150" cy="175" r="88" fill="none" stroke="#9b7bff" stroke-width="30"/>
+   <circle cx="150" cy="175" r="88" fill="none" stroke="#fff" stroke-width="30" stroke-dasharray="80 475" opacity=".3"/>
+   <rect x="110" y="45" width="80" height="64" rx="10" fill="#120c26" stroke="#c9b8ff" stroke-width="3"/>
+   <rect x="135" y="51" width="30" height="14" rx="3" fill="#8b86a8"/>
+   <circle cx="124" cy="92" r="5" fill="#ff3b3b" class="pulse"/><circle cx="176" cy="92" r="5" fill="#3b82ff" class="pulse"/>
+   <circle cx="150" cy="88" r="8" fill="#2a2150"/>
+  </svg>
+ </div>
+</header>
+
+<main>
+<section id="problem" style="border-top:0"><div class="wrap">
+ <h2>The problem</h2>
+ <p class="lead">Presenters, teachers and people with limited reach or limited hand mobility still depend on a fixed mouse, a touchpad or a touchscreen. In classrooms, seminar halls and shared public screens, these devices are shared, awkward, and spread germs. Imported air mice cost a lot in Pakistan. Air Mouse Ring is built from parts you can buy locally and costs a fraction of that.</p>
+ <h3 style="margin-top:32px">Three measurable objectives</h3>
+ <div class="grid">
+  <div class="card"><div class="n">1</div><b>Responsive cursor</b><p>Gesture-to-cursor update over Bluetooth/Wi-Fi in a target of under 50 ms (to be measured on the bench).</p></div>
+  <div class="card"><div class="n">2</div><b>Reliable click</b><p>Touch-sensor click detected correctly in at least 95% of 100 test taps.</p></div>
+  <div class="card"><div class="n">3</div><b>All-day wearable</b><p>Small Li-Po cell (100–200 mAh) with TP4056 charging, targeting several hours of continuous use per charge.</p></div>
+ </div>
+ <h3 style="margin-top:32px">Prototype vs full-scale system</h3>
+ <div class="scroll"><table>
+  <tr><th>Aspect</th><th>Benchtop prototype</th><th>Commercial system</th></tr>
+  <tr><td>Board</td><td>ESP32-C3 SuperMini + MPU6050 breakout</td><td>Custom PCB with ESP32-C3 module and integrated IMU</td></tr>
+  <tr><td>Enclosure</td><td>3D-printed ring case</td><td>Injection-moulded, sealed ring</td></tr>
+  <tr><td>Power</td><td>3.7 V Li-Po + TP4056 module</td><td>Integrated charger IC with fuel gauge</td></tr>
+  <tr><td>Software</td><td>Single-device cursor and click</td><td>Multi-gesture, calibration app, OTA updates</td></tr>
+ </table></div>
+</div></section>
+
+<section id="design"><div class="wrap">
+ <h2>How it works</h2>
+ <div class="grid">
+  <div class="card"><div class="n">1</div><b>Sense</b><p>The MPU6050 detects hand movement (angle and tilt).</p></div>
+  <div class="card"><div class="n">2</div><b>Process</b><p>The ESP32 processes the data and moves the cursor on screen.</p></div>
+  <div class="card"><div class="n">3</div><b>Click</b><p>The touch sensor is used for clicks (confirm / select).</p></div>
+  <div class="card"><div class="n">4</div><b>Power</b><p>A small Li-Po battery, charged through a TP4056 module.</p></div>
+ </div>
+ <h3 style="margin-top:32px">Features</h3>
+ <p class="lead">Gesture-based control · Touch click function · Portable and lightweight · Low power consumption · Compact design</p>
+</div></section>
+
+<section id="arch"><div class="wrap">
+ <h2>System architecture</h2>
+ <div class="scroll"><svg viewBox="0 0 760 270" width="100%" style="min-width:680px" role="img" aria-label="Block diagram">
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#5b34c9"/></marker></defs>
+  <g fill="#fff" stroke="#5b34c9" stroke-width="2">
+   <rect x="20" y="30" width="150" height="60" rx="10"/><rect x="20" y="170" width="150" height="60" rx="10"/>
+   <rect x="305" y="95" width="160" height="80" rx="10" fill="#efeaff"/>
+   <rect x="590" y="30" width="150" height="60" rx="10"/><rect x="590" y="170" width="150" height="60" rx="10"/>
+   <rect x="305" y="205" width="160" height="45" rx="10" stroke-dasharray="5 4"/>
+  </g>
+  <g fill="#1d1538" font-size="14" text-anchor="middle">
+   <text x="95" y="56">MPU6050</text><text x="95" y="75" font-size="12" fill="#5d5678">Gyro + accel</text>
+   <text x="95" y="196">Touch sensor</text><text x="95" y="215" font-size="12" fill="#5d5678">Digital GPIO</text>
+   <text x="385" y="128" font-weight="700">ESP32-C3</text><text x="385" y="148" font-size="12" fill="#5d5678">SuperMini · edge node</text>
+   <text x="665" y="56">Host PC / phone</text><text x="665" y="75" font-size="12" fill="#5d5678">Cursor (BLE HID)</text>
+   <text x="665" y="196">Web dashboard</text><text x="665" y="215" font-size="12" fill="#5d5678">Wi-Fi · JSON · Firebase</text>
+   <text x="385" y="232">Li-Po 3.7 V + TP4056</text>
+  </g>
+  <g stroke="#5b34c9" stroke-width="2" fill="none" marker-end="url(#a)">
+   <path d="M170 60 H240 V120 H305"/><path d="M170 200 H240 V150 H305"/>
+   <path d="M465 115 H530 V60 H590"/><path d="M465 155 H530 V200 H590"/>
+   <path d="M385 205 V175" stroke="#ff5a36"/>
+  </g>
+  <g font-size="11" fill="#5d5678"><text x="180" y="52">I²C</text><text x="180" y="192">GPIO</text><text x="500" y="52">BLE</text><text x="500" y="192">Wi-Fi</text><text x="395" y="190" fill="#ff5a36">3.3 V</text></g>
+ </svg></div>
+ <p class="lead">Pin map to confirm on your own board: MPU6050 uses I²C (SDA/SCL) and the touch sensor uses one digital input pin. Check them against your actual wiring before submission.</p>
+ <h3>Example telemetry frame</h3>
+ <pre>{"id":"MR-0142","t":1734100000,"pitch":-8.4,"roll":12.1,"click":0,"batt":87}</pre>
+ <p class="lead">Failure handling: the ring retries the connection every 3 s, enters deep sleep after 60 s without motion, and ignores clicks shorter than 30 ms (debounce).</p>
+</div></section>
+
+<section id="case"><div class="wrap">
+ <h2>Industry case study</h2>
+ <div class="scroll"><table>
+  <tr><th></th><th>Blynk IoT</th><th>Particle.io</th><th>Air Mouse Ring</th></tr>
+  <tr><td>Hardware</td><td>Works with ESP32 boards</td><td>Own microcontroller modules</td><td>Custom wearable ESP32-C3 ring</td></tr>
+  <tr><td>Web console</td><td>Widget dashboards</td><td>Device fleet console</td><td>Telemetry and gesture-control portal</td></tr>
+  <tr><td>Data format</td><td>Cloud datastreams</td><td>JSON payloads, OTA status</td><td>JSON frames over WebSocket and Firebase</td></tr>
+  <tr><td>Pakistani market fit</td><td>General purpose</td><td>Imported hardware</td><td>Locally sourced parts, PKR pricing</td></tr>
+ </table></div>
+ <p class="lead" style="margin-top:16px">Blynk and Particle show how an ESP32 node can report JSON to a web console. Air Mouse Ring borrows that pattern: the ring does its main job on its own (cursor control), and the web app adds live status, battery health and cloud logging on top.</p>
+</div></section>
+
+<section id="dashboard"><div class="wrap">
+ <h2>Live telemetry dashboard</h2>
+ <p class="lead">Runs as a simulation by default. Drag inside the screen, use the sliders, or press Auto demo. To connect your real ring, enter its WebSocket address, for example <code>ws://192.168.4.1/ws</code>. Readings can also be saved to an online Firebase database (see <code>DB_URL</code> in the script).</p>
+ <div class="dash">
+  <div class="screen">
+   <canvas id="cv" width="640" height="400" aria-label="Simulated screen showing the cursor"></canvas>
+   <div class="row">
+    <label>Pitch (tilt up/down) <input type="range" id="pitch" min="-45" max="45" value="0"></label>
+    <label>Roll (tilt left/right) <input type="range" id="roll" min="-45" max="45" value="0"></label>
+   </div>
+   <div class="row"><button id="tap">Tap touch sensor</button><button class="alt" id="auto">Auto demo: off</button></div>
+   <div class="row"><input type="text" id="wsurl" placeholder="ws://ESP32-IP/ws" aria-label="WebSocket address"><button id="conn">Connect</button></div>
+  </div>
+  <div>
+   <div class="stat">
+    <div><small>Status</small><b><span class="dot" id="dot"></span><span id="st">Simulated</span></b></div>
+    <div><small>Battery</small><b id="bt">100%</b></div>
+    <div><small>Pitch</small><b id="pv">0.0°</b></div>
+    <div><small>Roll</small><b id="rv">0.0°</b></div>
+    <div><small>Clicks</small><b id="ck">0</b></div>
+    <div><small>Cloud database</small><b id="cl" style="font-size:1rem">Not set</b></div>
+   </div>
+   <div class="row"><button class="alt" id="load">Load last 5 from cloud</button></div>
+   <pre id="log" aria-live="off"></pre>
+  </div>
+ </div>
+</div></section>
+
+<section id="artifact"><div class="wrap">
+ <h2>Interactive design artifact</h2>
+ <p class="lead">This page loads the Claude-generated engineering design file. Keep it in the same folder as this page with the name <code>Design_Artifact.html</code>.</p>
+ <iframe src="Design_Artifact.html" title="Interactive engineering design artifact"></iframe>
+ <p><a href="Design_Artifact.html" target="_blank" rel="noopener">Open the artifact in a new tab</a></p>
+</div></section>
+
+<section id="bom"><div class="wrap">
+ <h2>Bill of materials (PKR)</h2>
+ <div class="scroll"><table id="bomT">
+  <tr><th>Part</th><th>Qty</th><th>Price (PKR)</th></tr>
+  <tr><td>ESP32-C3 SuperMini</td><td>1</td><td>800</td></tr>
+  <tr><td>MPU6050 gyro + accelerometer</td><td>1</td><td>300</td></tr>
+  <tr><td>Push button</td><td>1</td><td>150</td></tr>
+  <tr><td>Li-Po 3.7 V, 100–200 mAh</td><td>1</td><td>400</td></tr>
+  <tr><td>TP4056 charging module</td><td>1</td><td>200</td></tr>
+  <tr><td>Servo motor</td><td>1</td><td>350</td></tr>
+  <tr><td>Jumper wires</td><td>1</td><td>300</td></tr>
+  <tfoot><tr><td>Total</td><td></td><td id="tot"></td></tr></tfoot>
+ </table></div>
+ <p class="lead" style="margin-top:16px">These prices are estimates. Replace them with the actual rates from your local supplier before you submit.</p>
+</div></section>
+
+<section id="pay"><div class="wrap">
+ <h2>Payment</h2>
+ <p class="lead">Enter your details and transaction ID below to confirm your order.</p>
+ <div style="max-width:560px">
+  <div class="card">
+   <form id="pf" class="pf" novalidate>
+    <label>Full name <input type="text" id="pn" autocomplete="name"></label>
+    <label>Mobile number (03XXXXXXXXX) <input type="text" id="pp" inputmode="numeric" maxlength="11"></label>
+    <label>Transaction ID <input type="text" id="pt"></label>
+    <button type="submit">Confirm payment</button>
+   </form>
+   <div id="rc" class="msg" hidden></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="team"><div class="wrap">
+ <h2>Team</h2>
+ <div class="grid">
+  <div class="card team"><div class="av">A</div><b> Anfal Nawaz</b><p>Reg. No: 2600783</p>
+   <a class="btn" href="https://sites.google.com/students.au.edu.pk/anfalmectro/home" target="_blank" rel="noopener">View portfolio</a></div>
+  <div class="card team"><div class="av">B</div><b> Duaa</b><p>Reg. No: 2600804</p>
+   <a class="btn" href="https://sites.google.com/view/duaaportfolio23/classes" target="_blank" rel="noopener">View portfolio</a></div>
+  <div class="card team"><div class="av">C</div><b> Khansa Khan</b><p>Reg. No: 2600834</p>
+   <a class="btn" href="https://sites.google.com/view/khansakhan/home" target="_blank" rel="noopener">View portfolio</a></div>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Air Mouse Ring · ICT-Enabled Mechatronic Systems · Nov 2026 · <a href="https://github.com/khansakhanmectro2-debug" target="_blank" rel="noopener">GitHub repository</a></div></footer>
+
+<script>
+// ====== ONLINE DATABASE (Firebase Realtime Database) ======
+// Firebase se database URL bana kar yahan paste karein, jaise:
+// const DB_URL='https://air-mouse-ring-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_URL='https://air-mouse-ring-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+// BOM total
+let sum=0;document.querySelectorAll('#bomT tr').forEach(r=>{const c=r.cells;if(c.length===3&&!isNaN(+c[2].textContent))sum+=+c[2].textContent*+c[1].textContent});
+document.getElementById('tot').textContent='PKR '+sum.toLocaleString();
+
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let S={pitch:0,roll:0,x:320,y:200,clicks:0,batt:100,auto:false,ws:null,ripple:0};
+const logEl=$('log');let seq=142;
+if(DB_URL)$('cl').textContent='Ready';
+
+function frame(){
+  return {id:'MR-0'+seq++,t:Math.floor(Date.now()/1000),pitch:+S.pitch.toFixed(1),roll:+S.roll.toFixed(1),click:0,batt:Math.round(S.batt)};
+}
+function pushLog(d){
+  const lines=logEl.textContent.split('\n').filter(Boolean);
+  lines.push(JSON.stringify(d));
+  logEl.textContent=lines.slice(-6).join('\n');
+}
+// Save one reading to Firebase
+function cloudPush(d){
+  if(!DB_URL)return;
+  fetch(DB_URL+'/readings.json',{method:'POST',body:JSON.stringify(d)})
+   .then(r=>{if(!r.ok)throw 0;$('cl').textContent='Synced'})
+   .catch(()=>{$('cl').textContent='Error'});
+}
+// Read last 5 readings from Firebase
+$('load').onclick=()=>{
+  if(!DB_URL){logEl.textContent='Set DB_URL in the script first.';return}
+  fetch(DB_URL+'/readings.json?orderBy="$key"&limitToLast=5')
+   .then(r=>r.json())
+   .then(o=>{logEl.textContent=Object.values(o||{}).map(x=>JSON.stringify(x)).join('\n')||'No data yet.'})
+   .catch(()=>{logEl.textContent='Could not read from cloud.'});
+};
+function click(){S.clicks++;S.ripple=1;$('ck').textContent=S.clicks;
+  const d=frame();d.click=1;pushLog(d);cloudPush(d);}
+$('tap').onclick=click;
+$('pitch').oninput=e=>{S.pitch=+e.target.value};
+$('roll').oninput=e=>{S.roll=+e.target.value};
+$('auto').onclick=()=>{S.auto=!S.auto;$('auto').textContent='Auto demo: '+(S.auto?'on':'off')};
+function drag(ev){
+  const r=cv.getBoundingClientRect();
+  const nx=(ev.clientX-r.left)/r.width,ny=(ev.clientY-r.top)/r.height;
+  S.roll=(nx-.5)*90;S.pitch=(ny-.5)*90;$('roll').value=S.roll;$('pitch').value=S.pitch;
+}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag(e)});
+cv.addEventListener('pointermove',e=>{if(e.buttons)drag(e)});
+cv.addEventListener('dblclick',click);
+
+// WebSocket connection to the real ESP32
+$('conn').onclick=()=>{
+  if(S.ws){S.ws.close();return}
+  const u=$('wsurl').value.trim();if(!u)return;
+  try{S.ws=new WebSocket(u)}catch(e){$('st').textContent='Bad address';return}
+  S.ws.onopen=()=>{$('st').textContent='Live';$('dot').classList.add('on');$('conn').textContent='Disconnect'};
+  S.ws.onmessage=m=>{try{const d=JSON.parse(m.data);
+    if(typeof d.pitch==='number'){S.pitch=d.pitch;$('pitch').value=d.pitch}
+    if(typeof d.roll==='number'){S.roll=d.roll;$('roll').value=d.roll}
+    if(typeof d.batt==='number')S.batt=d.batt;
+    if(d.click)click();else pushLog(d)}catch(e){}};
+  S.ws.onclose=()=>{S.ws=null;$('st').textContent='Simulated';$('dot').classList.remove('on');$('conn').textContent='Connect'};
+  S.ws.onerror=()=>{$('st').textContent='Connection failed'};
+};
+
+function draw(ts){
+  const live=!!S.ws&&S.ws.readyState===1;
+  if(S.auto&&!live){const t=ts/1000;S.roll=Math.sin(t*1.1)*30;S.pitch=Math.cos(t*.8)*22;$('roll').value=S.roll;$('pitch').value=S.pitch}
+  const tx=320+S.roll/45*300,ty=200+S.pitch/45*185;
+  S.x+=(tx-S.x)*.2;S.y+=(ty-S.y)*.2;
+  cx.clearRect(0,0,640,400);
+  cx.strokeStyle='#2a1f55';cx.lineWidth=1;
+  for(let i=0;i<=640;i+=40){cx.beginPath();cx.moveTo(i,0);cx.lineTo(i,400);cx.stroke()}
+  for(let j=0;j<=400;j+=40){cx.beginPath();cx.moveTo(0,j);cx.lineTo(640,j);cx.stroke()}
+  if(S.ripple>0){cx.strokeStyle='rgba(255,90,54,'+S.ripple+')';cx.lineWidth=3;cx.beginPath();cx.arc(S.x,S.y,50*(1-S.ripple)+8,0,7);cx.stroke();S.ripple-=.04}
+  cx.fillStyle='#9b7bff';cx.beginPath();cx.moveTo(S.x,S.y);cx.lineTo(S.x,S.y+22);cx.lineTo(S.x+6,S.y+17);cx.lineTo(S.x+12,S.y+28);cx.lineTo(S.x+16,S.y+26);cx.lineTo(S.x+10,S.y+15);cx.lineTo(S.x+18,S.y+14);cx.closePath();cx.fill();
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// Screen values update (5 times per second)
+setInterval(()=>{
+  if(!S.ws)S.batt=Math.max(5,S.batt-.01);
+  $('pv').textContent=S.pitch.toFixed(1)+'°';$('rv').textContent=S.roll.toFixed(1)+'°';
+  $('bt').textContent=Math.round(S.batt)+'%';
+  if(S.auto&&!S.ws)pushLog(frame());
+},200);
+// Save a reading to the cloud every 5 seconds while the demo or a live ring is running
+setInterval(()=>{if(S.auto||S.ws)cloudPush(frame())},5000);
+
+// ====== PAYMENT ======
+const PRICE=2500; // apni selling price yahan likhein (PKR)
+$('pf').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('pn').value.trim(),phone=$('pp').value.trim(),txn=$('pt').value.trim(),rc=$('rc');
+  rc.hidden=false;rc.className='msg err';
+  if(name.length<3){rc.textContent='Please enter your full name.';return}
+  if(!/^03\d{9}$/.test(phone)){rc.textContent='Enter a valid mobile number, like 03001234567.';return}
+  if(txn.length<6){rc.textContent='Enter the transaction ID from your payment receipt.';return}
+  const order={id:'ORD-'+Date.now().toString().slice(-6),name,phone,txn,amount:PRICE,status:'pending',t:Math.floor(Date.now()/1000)};
+  rc.className='msg';
+  rc.innerHTML='<b>Order '+order.id+' received.</b><br>Amount: PKR '+PRICE.toLocaleString()+'<br>Status: pending verification. We will check your transaction ID and confirm.';
+  if(DB_URL){
+    fetch(DB_URL+'/orders.json',{method:'POST',body:JSON.stringify(order)})
+     .catch(()=>{rc.innerHTML+='<br><b>Could not save online. Please send a screenshot of your payment to the team.</b>'});
+  }
+  $('pf').reset();
+};
+</script>
+</body>
+</html>
